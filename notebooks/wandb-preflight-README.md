@@ -19,7 +19,7 @@ This CPU-only example uses the [Cube to Bowl dataset](https://huggingface.co/dat
 
 **Offline is the default.** The notebook downloads the public fixture from Hugging Face, then keeps the audit and W&B files in the runtime. No W&B login is needed, and there is no automatic sync. To see the hosted view, use a private W&B project you control, add `WANDB_API_KEY` to Colab Secrets, grant the notebook access, and set `MODE`, `ENTITY` and `PROJECT` in the training cell. The notebook does not upload the raw dataset, camera frames or full audit JSON. Leave `INCLUDE_SUMMARY_ARTIFACT` off unless you want the hosted summary artifact. Never paste an API key into a cell.
 
-The notebook pins the grader and W&B versions; it installs the adapter from this repo's `main` branch. For a published tutorial, replace `@main` in the install cell with the reviewed merge SHA. The optional artifact is a training run **output** in this example. Reusing an audit as a versioned artifact **input** in later runs is a separate workflow.
+The notebook pins the grader and W&B versions; it installs the adapter from this repo at the reviewed commit `d869f27`. After changing the adapter, update the SHA in the install cell. The optional artifact is a training run **output** in this example. Reusing an audit as a versioned artifact **input** in later runs is a separate workflow.
 
 ## Hosted smoke-test checklist
 
