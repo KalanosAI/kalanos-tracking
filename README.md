@@ -58,7 +58,7 @@ python -m pip install '.[tensorboard]' # TensorBoard; use your existing PyTorch 
 python -m pip install '.[wandb,mlflow,trackio,tensorboard]'
 ```
 
-The adapter pins `kalanos==0.9.3` for its validated report loader. Tracker dependencies are optional. Use an isolated environment compatible with your trainer; freeze resolved versions for production.
+The adapter pins `kalanos==0.10.3` for its validated report loader. Tracker dependencies are optional. Use an isolated environment compatible with your trainer; freeze resolved versions for production.
 
 ### 2. Grade once, then reuse the report
 
@@ -71,6 +71,10 @@ This command can return a nonzero status when the dataset fails the configured g
 ### 3. Attach it to your training run
 
 #### Weights & Biases
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/KalanosAI/kalanos-tracking/blob/main/notebooks/kalanos_wandb_preflight.ipynb)
+
+Grade a small LeRobot dataset, inspect the episode decisions, and see the audit beside a CPU training curve. The notebook defaults to offline mode and needs no W&B account to run that way. See the [notebook guide](notebooks/wandb-preflight-README.md) for the hosted option and data-sharing details.
 
 ```python
 import wandb

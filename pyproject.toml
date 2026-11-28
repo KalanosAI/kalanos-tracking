@@ -9,7 +9,7 @@ description = "Attach Kalanos dataset assessments to existing experiment runs"
 requires-python = ">=3.10"
 readme = "README.md"
 license = "Apache-2.0"
-dependencies = ["kalanos==0.9.3"]
+dependencies = ["kalanos==0.10.3"]
 
 [project.optional-dependencies]
 wandb = ["wandb>=0.19,<1"]
