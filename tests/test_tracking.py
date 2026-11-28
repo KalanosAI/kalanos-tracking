@@ -55,6 +55,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(a.summary['coverage'][0]['eligible'],3)
     def test_nan_rejected(self):
         with self.assertRaises(ValueError): fixture(score=N(score=float('nan')))
+    def test_current_schema_preserves_decisions_and_undefined_readiness(self):
+        a = fixture(schema_version='8.2.0', producer=N(version='0.10.3'))
+        self.assertEqual(a.summary['metrics']['episodes_review'], 1)
+        self.assertEqual(a.summary['metadata']['producer_version'], '0.10.3')
+        self.assertNotIn('readiness_score', a.summary['metrics'])
+
     def test_future_rejected(self):
         with self.assertRaises(ValueError): fixture(schema_version='9.0.0')
     def test_legacy_rejected(self):
