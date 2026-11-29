@@ -178,6 +178,18 @@ def dataset_input_tags(assessment: Assessment) -> dict:
     return tags
 
 
+def _has_dataset_input_tags(run, entity, expected):
+    if run.inputs is None:
+        return False
+    for entry in run.inputs.dataset_inputs or []:
+        if (entry.dataset.name, entry.dataset.digest) != (entity.name, entity.digest):
+            continue
+        saved = {tag.key: tag.value for tag in entry.tags}
+        if all(saved.get(key) == value for key, value in expected.items()):
+            return True
+    return False
+
+
 def log_dataset_input(assessment: Assessment, *, dataset, run_id: str, client=None,
                       context: str = 'training', slot='dataset', strict=False):
     """Attach the audit's compact fields to a dataset input on an existing MLflow run.
@@ -185,7 +197,8 @@ def log_dataset_input(assessment: Assessment, *, dataset, run_id: str, client=No
     ``dataset`` is an MLflow dataset (for example ``mlflow.data.from_huggingface``).
     Fields are written as input tags, so the verdict travels with the dataset
     record that ``log_input`` already creates. ``log_input`` is experimental in
-    MLflow. Repeated identical calls are skipped. Does not change the active run.
+    MLflow. Retries confirm the stored input tags before returning success.
+    Does not change the active run.
     """
     prefix = _validate(assessment, slot, 'none')
     if not isinstance(run_id, str) or not run_id:
@@ -197,30 +210,42 @@ def log_dataset_input(assessment: Assessment, *, dataset, run_id: str, client=No
             from mlflow.tracking import MlflowClient
             client = MlflowClient()
         existing = client.get_run(run_id)
+        entity = dataset._to_mlflow_entity()
     except Exception as exc:
         if strict:
             raise
         return LoggingResult('error', assessment.sha256, type(exc).__name__)
-    entity = dataset._to_mlflow_entity()
     identity = f'input:{entity.name}:{entity.digest}:{context}'
     marker = f'{prefix}/dataset_input_state'
-    if _state(existing.data.tags.get(marker), assessment.sha256, identity):
-        return LoggingResult('already_logged', assessment.sha256)
-    if existing.data.tags.get(marker) is not None:
-        # Same audit, different dataset or context: a caller error, never a silent skip.
+    marker_value = existing.data.tags.get(marker)
+    same_input = _state(marker_value, assessment.sha256, identity)
+    legacy = marker_value is not None and not same_input and _state(
+        marker_value, assessment.sha256, 'none',
+    )
+    if marker_value is not None and not (same_input or legacy):
         raise ValueError('This run slot already holds another dataset input or context; choose another slot')
+
+    expected = {'mlflow.data.context': context, **dataset_input_tags(assessment)}
     try:
+        if same_input or legacy:
+            if not _has_dataset_input_tags(existing, entity, expected):
+                raise RuntimeError(
+                    'The saved slot does not match the requested MLflow dataset input tags or context. '
+                    'Use a new run and log the audit with the dataset on its first input log.'
+                )
+            if legacy:
+                client.set_tag(run_id, marker, _marker(assessment, identity))
+            return LoggingResult('already_logged', assessment.sha256)
+
         from mlflow.entities import DatasetInput, InputTag
-        tags = [InputTag('mlflow.data.context', context)]
-        tags += [InputTag(k, v) for k, v in dataset_input_tags(assessment).items()]
+        tags = [InputTag(key, value) for key, value in expected.items()]
         client.log_inputs(run_id, datasets=[DatasetInput(entity, tags=tags)])
-        # MLflow keeps the first record of an identical input, so confirm the tags landed.
-        saved = client.get_run(run_id).inputs.dataset_inputs
-        if not any(i.dataset.name == entity.name and i.dataset.digest == entity.digest
-                   and any(t.key == 'kalanos.report_sha256' and t.value == assessment.sha256
-                           for t in i.tags) for i in saved):
-            raise RuntimeError('MLflow already had this dataset input without audit tags; '
-                               'call log_dataset_input before mlflow.log_input')
+        # The backend may retain the first record for this dataset without updating tags.
+        if not _has_dataset_input_tags(client.get_run(run_id), entity, expected):
+            raise RuntimeError(
+                'MLflow did not store the requested dataset input tags or context. '
+                'Use a new run and call log_dataset_input before mlflow.log_input.'
+            )
         client.set_tag(run_id, marker, _marker(assessment, identity))
         return LoggingResult('logged', assessment.sha256)
     except Exception as exc:
