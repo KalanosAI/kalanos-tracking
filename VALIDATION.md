@@ -25,7 +25,7 @@ with its extras:
 | Library | Version | Result |
 |---|---|---|
 | W&B | 0.31.0 | `examples/wandb_offline.py` logged in offline mode. |
-| MLflow-skinny | 3.18.0 | `examples/mlflow_local.py` logged to a SQLite store (SQLAlchemy 2.1.8 and Alembic) and read the metrics back. |
+| MLflow-skinny | 3.18.0 | `examples/mlflow_local.py` logged to a SQLite store (SQLAlchemy 2.1.8 and Alembic) and read the metrics back. `examples/mlflow_dataset_input.py` attached the `kalanos.*` input tags with `log_input` and read them back from the run. Whether the MLflow UI renders these tags is not verified. |
 | TensorBoardX | 2.6.5 | `examples/tensorboard_local.py` logged scalars and text. |
 | Trackio | 0.45.1 | `examples/trackio_local.py` logged locally. A SQLite read-back showed the assessment row at step 0 followed by the caller's own step 1. |
 

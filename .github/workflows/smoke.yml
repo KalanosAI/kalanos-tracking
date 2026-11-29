@@ -45,5 +45,6 @@ jobs:
         run: |
           python examples/wandb_offline.py audit.json smoke/wandb
           python examples/mlflow_local.py audit.json smoke/mlflow
+          python examples/mlflow_dataset_input.py audit.json smoke/mlflow-input
           python examples/tensorboard_local.py audit.json smoke/tensorboard
           python examples/trackio_local.py audit.json smoke/trackio

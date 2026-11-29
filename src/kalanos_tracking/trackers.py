@@ -141,6 +141,82 @@ def log_to_mlflow(assessment: Assessment, *, run_id: str, client=None,
         return LoggingResult('error', assessment.sha256, type(exc).__name__)
 
 
+_INPUT_TAGS = {
+    'descriptive_score': ('metrics', 'descriptive_score'),
+    'readiness_score': ('metrics', 'readiness_score'),
+    'episodes_total': ('metrics', 'episodes_total'),
+    'episodes_pass': ('metrics', 'episodes_pass'),
+    'episodes_review': ('metrics', 'episodes_review'),
+    'episodes_blocked': ('metrics', 'episodes_blocked'),
+    'episodes_unknown': ('metrics', 'episodes_unknown'),
+    'report_sha256': ('metadata', 'report_sha256'),
+    'grader_version': ('metadata', 'producer_version'),
+    'requirements_id': ('metadata', 'requirements_id'),
+    'tier': ('metadata', 'tier'),
+    'completion': ('metadata', 'completion'),
+}
+
+
+def dataset_input_tags(assessment: Assessment) -> dict:
+    """Compact audit fields as string tags for ``mlflow.log_input``.
+
+    An undefined readiness score is the string ``undefined``, never 0. Tag keys
+    are 'kalanos.<field>'; values are short strings (MLflow caps values at 500).
+    """
+    if not isinstance(assessment, Assessment):
+        raise TypeError('Use load_assessment() first')
+    summary = assessment.summary
+    tags = {}
+    for name, (group, key) in _INPUT_TAGS.items():
+        value = summary[group].get(key)
+        if value is None and name == 'readiness_score':
+            value = 'undefined'
+        if name == 'descriptive_score' and value is not None:
+            value = round(value, 2)
+        if value is not None:
+            tags[f'kalanos.{name}'] = str(value)[:500]
+    return tags
+
+
+def log_dataset_input(assessment: Assessment, *, dataset, run_id: str, client=None,
+                      context: str = 'training', slot='dataset', strict=False):
+    """Attach the audit's compact fields to a dataset input on an existing MLflow run.
+
+    ``dataset`` is an MLflow dataset (for example ``mlflow.data.from_huggingface``).
+    Fields are written as input tags, so the verdict travels with the dataset
+    record that ``log_input`` already creates. ``log_input`` is experimental in
+    MLflow. Repeated identical calls are skipped. Does not change the active run.
+    """
+    prefix = _validate(assessment, slot, 'none')
+    if not isinstance(run_id, str) or not run_id:
+        raise ValueError('An existing MLflow run_id is required')
+    if not isinstance(context, str) or not context:
+        raise ValueError('context must be a non-empty string')
+    try:
+        if client is None:
+            from mlflow.tracking import MlflowClient
+            client = MlflowClient()
+        existing = client.get_run(run_id)
+    except Exception as exc:
+        if strict:
+            raise
+        return LoggingResult('error', assessment.sha256, type(exc).__name__)
+    marker = f'{prefix}/dataset_input_state'
+    if _state(existing.data.tags.get(marker), assessment.sha256, 'none'):
+        return LoggingResult('already_logged', assessment.sha256)
+    try:
+        from mlflow.entities import DatasetInput, InputTag
+        tags = [InputTag('mlflow.data.context', context)]
+        tags += [InputTag(k, v) for k, v in dataset_input_tags(assessment).items()]
+        client.log_inputs(run_id, datasets=[DatasetInput(dataset._to_mlflow_entity(), tags=tags)])
+        client.set_tag(run_id, marker, _marker(assessment, 'none'))
+        return LoggingResult('logged', assessment.sha256)
+    except Exception as exc:
+        if strict:
+            raise
+        return LoggingResult('error', assessment.sha256, type(exc).__name__)
+
+
 def log_to_tensorboard(assessment: Assessment, *, writer, step=0, slot='dataset',
                        artifact='none', report_dir=None, strict=False):
     """Write scalars/text to caller's SummaryWriter; optional local sidecars.
