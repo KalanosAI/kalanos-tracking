@@ -6,7 +6,7 @@ from types import SimpleNamespace as N
 import unittest
 from unittest.mock import patch
 
-from kalanos_tracking import Assessment, log_to_wandb, log_to_mlflow
+from kalanos_tracking import Assessment, log_to_wandb, log_to_mlflow, log_dataset_input, dataset_input_tags
 from kalanos_tracking.report import _summarize
 
 
@@ -35,6 +35,7 @@ class Client:
     def set_tag(self,id,k,v): self.tags[k]=v
     def log_metric(self,id,k,v): self.metrics.append((k,v))
     def log_artifact(self,id,path,artifact_path): self.files.append((Path(path).name,Path(path).read_bytes()))
+    def log_inputs(self,id,datasets=None,models=None): self.inputs=getattr(self,'inputs',[])+list(datasets or [])
 
 class Tests(unittest.TestCase):
     def test_undefined_is_not_zero(self):
@@ -96,6 +97,24 @@ class Tests(unittest.TestCase):
     def test_mlflow_full_opt_in(self):
         c=Client(); a=fixture(); log_to_mlflow(a,run_id='run',client=c,artifact='full')
         self.assertEqual(c.files[1],('audit.json',a.raw))
+    def test_dataset_input_tags_compact_and_private(self):
+        t=dataset_input_tags(fixture())
+        self.assertEqual(t['kalanos.readiness_score'],'undefined')
+        self.assertEqual(t['kalanos.descriptive_score'],'98.5')
+        self.assertEqual(t['kalanos.episodes_review'],'1')
+        for k,v in t.items(): self.assertTrue(k.startswith('kalanos.') and len(k)<=255 and len(v)<=500)
+        for word in ('/secret','private task','SECRET','original'): self.assertNotIn(word,repr(t))
+    def test_dataset_input_zero_readiness_kept(self):
+        self.assertEqual(dataset_input_tags(fixture(readiness=N(score=0,formula_id='v1')))['kalanos.readiness_score'],'0')
+    def test_dataset_input_logged_once(self):
+        c=Client(); a=fixture(); d=N(_to_mlflow_entity=lambda: N(name='ds',digest='d',source_type='hf',source='{}',schema=None,profile=None))
+        with patch.dict(sys.modules,{'mlflow':N(),'mlflow.entities':N(DatasetInput=lambda ds,tags: N(dataset=ds,tags=tags),InputTag=lambda k,v: N(key=k,value=v))}):
+            self.assertEqual(log_dataset_input(a,dataset=d,run_id='r',client=c).status,'logged')
+            self.assertEqual(log_dataset_input(a,dataset=d,run_id='r',client=c).status,'already_logged')
+        self.assertEqual(len(c.inputs),1)
+        keys={t.key for t in c.inputs[0].tags}
+        self.assertIn('mlflow.data.context',keys); self.assertIn('kalanos.report_sha256',keys)
+        self.assertIn('kalanos/dataset/dataset_input_state',c.tags)
     def test_failure_and_strict(self):
         c=Client(); c.get_run=lambda id: (_ for _ in ()).throw(RuntimeError('secret-token'))
         result=log_to_mlflow(fixture(),run_id='r',client=c)

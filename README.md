@@ -104,6 +104,8 @@ with mlflow.start_run() as run:
 
 For an already-running experiment, pass its run ID and optionally your configured `MlflowClient`. The helper never starts or ends a run, changes the active run, or changes your tracking URI. Assessment metrics are logged at MLflow's default step 0 in their own namespace.
 
+To attach the verdict to the dataset record itself, also call `log_dataset_input(assessment, dataset=..., run_id=...)` with an MLflow dataset (for example from `mlflow.data.from_pandas`). It writes compact `kalanos.*` input tags (descriptive score, episode counts, report SHA-256, grader version) through `log_input`, which is experimental in MLflow. An undefined readiness score is recorded as `undefined`, never `0`. See `examples/mlflow_dataset_input.py`.
+
 #### Trackio
 
 ```python
@@ -226,6 +228,7 @@ After installing the chosen backend extras, optional local-test helpers can be i
 ```bash
 python examples/wandb_offline.py audit.json ./smoke/wandb
 python examples/mlflow_local.py audit.json ./smoke/mlflow
+python examples/mlflow_dataset_input.py audit.json ./smoke/mlflow-input
 python examples/tensorboard_local.py audit.json ./smoke/tensorboard
 python examples/trackio_local.py audit.json ./smoke/trackio      # needs the trackio extra
 ```
