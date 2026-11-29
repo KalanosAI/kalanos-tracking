@@ -21,7 +21,7 @@ flowchart LR
 
 **Separate package. No grader modifications. No MCP. No automatic grading or training.**
 
-> **Source preview:** install from this repository; there is no PyPI release yet. See [validation](VALIDATION.md) for exactly what was tested.
+> **Alpha release:** `pip install kalanos-tracking`. See [validation](VALIDATION.md) for exactly what was tested.
 
 ## Make experiments easier to understand
 

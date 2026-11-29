@@ -30,3 +30,5 @@ The notebook pins the grader and W&B versions; it installs the adapter from PyPI
 ## Local validation
 
 On a local CPU with Kalanos 0.10.3 and W&B 0.31.0, the pinned fixture scored **9 pass, 1 review, 0 blocked and 0 unknown**, with readiness undefined. Episode `000008` measured about **6.4** for gripper-camera sharpness versus the camera median of **53.9**. The offline W&B run recorded the matching audit hash and counts alongside 30 training loss points. The adapter's 48 unit tests passed. Colab's hosted runtime and online W&B were not part of this validation.
+
+Each **Run all** starts a new W&B run with a new run ID. The saved summary image at the top is a static file and is not regenerated; Step 5 draws a live version from your own run. The audit step prints the adapter version, the descriptive score and training readiness separately. A descriptive score does not mean every episode passed or that the dataset is ready to train on.
