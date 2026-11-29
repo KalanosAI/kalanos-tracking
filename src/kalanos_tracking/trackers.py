@@ -201,15 +201,27 @@ def log_dataset_input(assessment: Assessment, *, dataset, run_id: str, client=No
         if strict:
             raise
         return LoggingResult('error', assessment.sha256, type(exc).__name__)
+    entity = dataset._to_mlflow_entity()
+    identity = f'input:{entity.name}:{entity.digest}:{context}'
     marker = f'{prefix}/dataset_input_state'
-    if _state(existing.data.tags.get(marker), assessment.sha256, 'none'):
+    if _state(existing.data.tags.get(marker), assessment.sha256, identity):
         return LoggingResult('already_logged', assessment.sha256)
+    if existing.data.tags.get(marker) is not None:
+        # Same audit, different dataset or context: a caller error, never a silent skip.
+        raise ValueError('This run slot already holds another dataset input or context; choose another slot')
     try:
         from mlflow.entities import DatasetInput, InputTag
         tags = [InputTag('mlflow.data.context', context)]
         tags += [InputTag(k, v) for k, v in dataset_input_tags(assessment).items()]
-        client.log_inputs(run_id, datasets=[DatasetInput(dataset._to_mlflow_entity(), tags=tags)])
-        client.set_tag(run_id, marker, _marker(assessment, 'none'))
+        client.log_inputs(run_id, datasets=[DatasetInput(entity, tags=tags)])
+        # MLflow keeps the first record of an identical input, so confirm the tags landed.
+        saved = client.get_run(run_id).inputs.dataset_inputs
+        if not any(i.dataset.name == entity.name and i.dataset.digest == entity.digest
+                   and any(t.key == 'kalanos.report_sha256' and t.value == assessment.sha256
+                           for t in i.tags) for i in saved):
+            raise RuntimeError('MLflow already had this dataset input without audit tags; '
+                               'call log_dataset_input before mlflow.log_input')
+        client.set_tag(run_id, marker, _marker(assessment, identity))
         return LoggingResult('logged', assessment.sha256)
     except Exception as exc:
         if strict:

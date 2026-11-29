@@ -31,11 +31,13 @@ class Run:
 
 class Client:
     def __init__(self): self.tags={}; self.metrics=[]; self.files=[]
-    def get_run(self,id): return N(data=N(tags=self.tags))
+    def get_run(self,id): return N(data=N(tags=self.tags),inputs=N(dataset_inputs=getattr(self,'inputs',[])))
     def set_tag(self,id,k,v): self.tags[k]=v
     def log_metric(self,id,k,v): self.metrics.append((k,v))
     def log_artifact(self,id,path,artifact_path): self.files.append((Path(path).name,Path(path).read_bytes()))
-    def log_inputs(self,id,datasets=None,models=None): self.inputs=getattr(self,'inputs',[])+list(datasets or [])
+    def log_inputs(self,id,datasets=None,models=None):
+        self.inputs=getattr(self,'inputs',[])
+        if not getattr(self,'keep_first',False): self.inputs+=list(datasets or [])
 
 class Tests(unittest.TestCase):
     def test_undefined_is_not_zero(self):
@@ -115,6 +117,21 @@ class Tests(unittest.TestCase):
         keys={t.key for t in c.inputs[0].tags}
         self.assertIn('mlflow.data.context',keys); self.assertIn('kalanos.report_sha256',keys)
         self.assertIn('kalanos/dataset/dataset_input_state',c.tags)
+    def _ds(self,name='ds',digest='d'): return N(_to_mlflow_entity=lambda: N(name=name,digest=digest,source_type='hf',source='{}',schema=None,profile=None))
+    def _entities(self): return patch.dict(sys.modules,{'mlflow':N(),'mlflow.entities':N(DatasetInput=lambda ds,tags: N(dataset=ds,tags=tags),InputTag=lambda k,v: N(key=k,value=v))})
+    def test_dataset_input_slot_reuse_with_other_dataset_or_context_fails(self):
+        c=Client(); a=fixture()
+        with self._entities():
+            log_dataset_input(a,dataset=self._ds(),run_id='r',client=c)
+            with self.assertRaises(ValueError): log_dataset_input(a,dataset=self._ds('other','x'),run_id='r',client=c)
+            with self.assertRaises(ValueError): log_dataset_input(a,dataset=self._ds(),run_id='r',client=c,context='validation')
+            self.assertEqual(log_dataset_input(a,dataset=self._ds('other','x'),run_id='r',client=c,slot='val').status,'logged')
+    def test_dataset_input_already_existing_without_tags_is_not_logged(self):
+        c=Client(); c.keep_first=True; a=fixture()
+        with self._entities():
+            self.assertEqual(log_dataset_input(a,dataset=self._ds(),run_id='r',client=c).status,'error')
+            self.assertNotIn('kalanos/dataset/dataset_input_state',c.tags)
+            with self.assertRaises(RuntimeError): log_dataset_input(a,dataset=self._ds(),run_id='r',client=c,strict=True)
     def test_failure_and_strict(self):
         c=Client(); c.get_run=lambda id: (_ for _ in ()).throw(RuntimeError('secret-token'))
         result=log_to_mlflow(fixture(),run_id='r',client=c)
