@@ -4,12 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalanos-tracking"
-version = "0.1.0"
+version = "0.1.1"
 description = "Attach Kalanos dataset assessments to existing experiment runs"
 requires-python = ">=3.10"
 readme = "README.md"
 license = "Apache-2.0"
-dependencies = ["kalanos==0.10.3"]
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "KalanosAI" }]
+keywords = ["robotics", "dataset-quality", "experiment-tracking", "mlflow", "wandb", "trackio", "tensorboard", "lerobot"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Validated against 0.10.3. The report-schema allowlist in report.py rejects reports it does not know.
+dependencies = ["kalanos>=0.10.3,<0.11"]
 
 [project.optional-dependencies]
 wandb = ["wandb>=0.19,<1"]

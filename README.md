@@ -39,26 +39,25 @@ A descriptive score is **not** training readiness. Readiness is relative to reco
 
 **Requirements:** Python 3.10+, a local Kalanos report and an existing tracker run.
 
-### 1. Install from the repository checkout
+### 1. Install
 
-Clone the repository and choose the tracker used by your training script:
+Choose the tracker used by your training script:
 
 ```bash
-git clone https://github.com/KalanosAI/kalanos-tracking.git
-cd kalanos-tracking
-
-python -m pip install '.[wandb]'       # W&B only
+python -m pip install 'kalanos-tracking[wandb]'       # W&B only
 # or
-python -m pip install '.[mlflow]'      # MLflow only
+python -m pip install 'kalanos-tracking[mlflow]'      # MLflow only
 # or
-python -m pip install '.[trackio]'     # Trackio only
+python -m pip install 'kalanos-tracking[trackio]'     # Trackio only
 # or
-python -m pip install '.[tensorboard]' # TensorBoard; use your existing PyTorch writer
+python -m pip install 'kalanos-tracking[tensorboard]' # TensorBoard; use your existing PyTorch writer
 # or
-python -m pip install '.[wandb,mlflow,trackio,tensorboard]'
+python -m pip install 'kalanos-tracking[wandb,mlflow,trackio,tensorboard]'
 ```
 
-The adapter pins `kalanos==0.10.3` for its validated report loader. Tracker dependencies are optional. Use an isolated environment compatible with your trainer; freeze resolved versions for production.
+To run the examples or the tests, install from a checkout instead: clone this repository and replace `kalanos-tracking` with `.` in the commands above (for example `python -m pip install '.[mlflow,smoke]'`).
+
+The adapter requires `kalanos>=0.10.3,<0.11` and is validated against 0.10.3; reports with an unknown schema are rejected. Tracker dependencies are optional. Use an isolated environment compatible with your trainer; freeze resolved versions for production.
 
 ### 2. Grade once, then reuse the report
 
