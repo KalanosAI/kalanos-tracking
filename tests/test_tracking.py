@@ -132,6 +132,43 @@ class Tests(unittest.TestCase):
             self.assertEqual(log_dataset_input(a,dataset=self._ds(),run_id='r',client=c).status,'error')
             self.assertNotIn('kalanos/dataset/dataset_input_state',c.tags)
             with self.assertRaises(RuntimeError): log_dataset_input(a,dataset=self._ds(),run_id='r',client=c,strict=True)
+    def test_dataset_input_checks_context_across_slots(self):
+        client, assessment, dataset = Client(), fixture(), self._ds()
+        with self._entities():
+            log_dataset_input(assessment, dataset=dataset, run_id='r', client=client)
+            client.keep_first = True
+            result = log_dataset_input(assessment, dataset=dataset, run_id='r', client=client,
+                                       slot='val', context='validation')
+        self.assertEqual(result.status, 'error')
+        self.assertNotIn('kalanos/val/dataset_input_state', client.tags)
+
+    def test_dataset_input_revalidates_existing_marker(self):
+        client, assessment, dataset = Client(), fixture(), self._ds()
+        with self._entities():
+            log_dataset_input(assessment, dataset=dataset, run_id='r', client=client)
+            tags = client.inputs[0].tags
+            tags.remove(next(tag for tag in tags if tag.key == 'kalanos.episodes_review'))
+            result = log_dataset_input(assessment, dataset=dataset, run_id='r', client=client)
+        self.assertEqual(result.status, 'error')
+        self.assertEqual(len(client.inputs), 1)
+
+    def test_dataset_input_legacy_marker_migrates_only_on_match(self):
+        client, assessment, dataset = Client(), fixture(), self._ds()
+        marker = 'kalanos/dataset/dataset_input_state'
+        legacy = json.dumps({'sha256': assessment.sha256, 'artifact': 'none'})
+        with self._entities():
+            log_dataset_input(assessment, dataset=dataset, run_id='r', client=client)
+            upgraded = client.tags[marker]
+            client.tags[marker] = legacy
+            wrong_context = log_dataset_input(assessment, dataset=dataset, run_id='r',
+                                              client=client, context='validation')
+            self.assertEqual(wrong_context.status, 'error')
+            self.assertEqual(client.tags[marker], legacy)
+            result = log_dataset_input(assessment, dataset=dataset, run_id='r', client=client)
+        self.assertEqual(result.status, 'already_logged')
+        self.assertEqual(client.tags[marker], upgraded)
+        self.assertEqual(len(client.inputs), 1)
+
     def test_failure_and_strict(self):
         c=Client(); c.get_run=lambda id: (_ for _ in ()).throw(RuntimeError('secret-token'))
         result=log_to_mlflow(fixture(),run_id='r',client=c)
