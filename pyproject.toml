@@ -24,8 +24,8 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-# Validated against 0.10.3. The report-schema allowlist in report.py rejects reports it does not know.
-dependencies = ["kalanos>=0.10.3,<0.11"]
+# Keep the dependency range aligned with the report schemas supported in report.py.
+dependencies = ["kalanos>=0.10.3,<0.10.5"]
 
 [project.optional-dependencies]
 wandb = ["wandb>=0.19,<1"]
