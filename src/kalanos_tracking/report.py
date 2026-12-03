@@ -34,7 +34,7 @@ class Assessment:
 
 def _summarize(report, raw: bytes) -> Assessment:
     schema = _get(report, 'schema_version')
-    if schema not in {'7.0.0', '7.1.0', '7.2.0', '7.3.0', '8.0.0', '8.2.0'}:
+    if schema not in {'7.0.0', '7.1.0', '7.2.0', '7.3.0', '8.0.0', '8.2.0', '8.3.0'}:
         raise ValueError('Unsupported report schema; do not map legacy readiness.')
     metrics = {}
     fields = {
