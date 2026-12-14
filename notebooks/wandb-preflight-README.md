@@ -27,6 +27,12 @@ The install cell pins Kalanos Grader 0.11.0 (numeric and video checks), Kalanos 
 - Match the review count and audit SHA-256 to the notebook output. If the notebook says readiness is undefined, make sure the run doesn't display a numeric readiness score.
 - With the artifact option enabled, inspect the manifest. It should contain only `summary.json`, with no raw recordings or full audit.
 
+## Verified run: Grader 0.11.0 and Tracking 0.2.3
+
+On Dec 14, 2026, a fresh Colab CPU runtime ran the notebook end to end with W&B 0.31.3 in offline mode. The pinned Cube to Bowl revision produced **0 pass, 10 review, 0 blocked and 0 unknown** under `vision-imitation-v1`. The descriptive score was 100/100, but training readiness was undefined and the audit gate did not pass. The local repeat identified action/state tracking review flags on all ten episodes. Both runs also surfaced the gripper-camera blur measurement for episode `000008` (6.4 versus a camera median of 53.9). These flags are cues to inspect, not fault diagnoses.
+
+The ten training-demo episode IDs matched the audited IDs. The notebook logged the audit and 30 loss points to one offline W&B run and generated the overview figure. The local repeat verified all four counts and the audit SHA-256 against the W&B summary. Colab printed warnings about preinstalled-package conflicts, but the run completed without a restart. No hosted W&B run was tested.
+
 ## Historical local validation (Grader 0.10.3)
 
 On a local CPU with Kalanos 0.10.3 and W&B 0.31.0, the pinned fixture scored **9 pass, 1 review, 0 blocked and 0 unknown**, with readiness undefined. Episode `000008` measured about **6.4** for gripper-camera sharpness versus the camera median of **53.9**. The offline W&B run recorded the matching audit hash and counts alongside 30 training loss points. The adapter's 48 unit tests passed. Colab's hosted runtime and online W&B were not part of this validation.

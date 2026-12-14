@@ -55,6 +55,8 @@ The upper bound `<=0.11.0` is deliberate: 0.11.0 is the newest Grader version te
 
 A clean macOS CPython 3.12 environment installed `kalanos-tracking[wandb]==0.2.3` and `kalanos==0.11.0` directly from PyPI without a cache; `pip check` found no broken requirements. Grading synthetic CSV produced a schema 8.4.0 report (1 pass, 0 review, 0 blocked, 0 unknown). W&B 0.31.3 logged it offline with matching counts and SHA-256. Repeating the log returned `already_logged`.
 
+Separate from the CSV smoke, the [W&B preflight notebook](notebooks/wandb-preflight-README.md) completed on a fresh Colab CPU runtime and locally with the published pins on the pinned 10-episode LeRobot video fixture. Both runs logged the schema 8.4.0 audit offline and produced the 30-step overview. Both returned 0 pass, 10 review, 0 blocked, and 0 unknown, with undefined readiness. This verifies one public video fixture, not all LeRobot export variants or hosted W&B.
+
 ## Published GitHub verification
 
 At exact commit `58ae61d916dd10d6813ceeabc6e7f85267ca570b`:
@@ -73,4 +75,4 @@ Network behavior of that example was also observed on Linux with Trackio 0.45.1,
 - An actual training job, or any improvement in policy performance.
 - The Microsoft Physical AI Toolchain insertion, which is documented but not executed.
 - Windows and macOS GitHub-hosted runners; patched CI runs after applying this follow-up.
-- For 0.11.0 and 0.2.3: Vision and LeRobot outputs were outside the post-release CSV smoke. Online W&B and hosted MLflow were not tested. The five-example smoke ran on CPython 3.13; a separate CPython 3.12 run passed all 59 tests and the offline W&B smoke.
+- For 0.11.0 and 0.2.3: LeRobot and video coverage is limited to the pinned fixture above. Online W&B and hosted MLflow were not tested.
