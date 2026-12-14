@@ -51,7 +51,9 @@ All five runs reported `status='logged'` and the same report SHA-256, which equa
 
 The upper bound `<=0.11.0` is deliberate: 0.11.0 is the newest Grader version tested. Later Grader releases, including post-releases, need their own check before the cap moves.
 
-The patched suite has not yet run in GitHub CI, and the PyPI install of 0.2.3 cannot be checked before publication.
+[PR #16](https://github.com/KalanosAI/kalanos-tracking/pull/16) passed all six GitHub checks: [unit tests on Python 3.10–3.13 and package build/install](https://github.com/KalanosAI/kalanos-tracking/actions/runs/49353785509), plus [five local/offline SDK examples](https://github.com/KalanosAI/kalanos-tracking/actions/runs/49353785476). The [v0.2.3 release workflow](https://github.com/KalanosAI/kalanos-tracking/actions/runs/49354474054) published the package to PyPI.
+
+A clean macOS CPython 3.12 environment installed `kalanos-tracking[wandb]==0.2.3` and `kalanos==0.11.0` directly from PyPI without a cache; `pip check` found no broken requirements. Grading synthetic CSV produced a schema 8.4.0 report (1 pass, 0 review, 0 blocked, 0 unknown). W&B 0.31.3 logged it offline with matching counts and SHA-256. Repeating the log returned `already_logged`.
 
 ## Published GitHub verification
 
@@ -71,4 +73,4 @@ Network behavior of that example was also observed on Linux with Trackio 0.45.1,
 - An actual training job, or any improvement in policy performance.
 - The Microsoft Physical AI Toolchain insertion, which is documented but not executed.
 - Windows and macOS GitHub-hosted runners; patched CI runs after applying this follow-up.
-- For 0.11.0 and 0.2.3: CPython 3.10, vision or LeRobot reports (only numeric CSV reports were graded), and online W&B or hosted MLflow. The five-example smoke ran on CPython 3.13; a separate CPython 3.12 run passed all 59 tests and the offline W&B smoke.
+- For 0.11.0 and 0.2.3: Vision and LeRobot outputs were outside the post-release CSV smoke. Online W&B and hosted MLflow were not tested. The five-example smoke ran on CPython 3.13; a separate CPython 3.12 run passed all 59 tests and the offline W&B smoke.
