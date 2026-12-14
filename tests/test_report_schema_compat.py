@@ -10,7 +10,7 @@ from kalanos_tracking.report import _summarize
 class ReportSchemaCompatibilityTests(TestCase):
     def test_supported_schemas_preserve_episode_counts_and_undefined_readiness(self):
         raw = b'original report bytes'
-        for schema in ('8.2.0', '8.3.0'):
+        for schema in ('8.2.0', '8.3.0', '8.4.0'):
             with self.subTest(schema=schema):
                 report = SimpleNamespace(
                     schema_version=schema,
@@ -45,7 +45,7 @@ class ReportSchemaCompatibilityTests(TestCase):
         self.assertIs(summary['metadata']['readiness_defined'], True)
 
     def test_unknown_schema_is_rejected(self):
-        for schema in ('8.4.0', '9.0.0'):
+        for schema in ('8.5.0', '9.0.0'):
             with self.subTest(schema=schema):
                 with self.assertRaisesRegex(ValueError, 'Unsupported report schema'):
                     _summarize(SimpleNamespace(schema_version=schema), b'')

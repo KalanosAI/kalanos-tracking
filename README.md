@@ -57,7 +57,7 @@ python -m pip install 'kalanos-tracking[wandb,mlflow,trackio,tensorboard]'
 
 To run the examples or the tests, install from a checkout instead: clone this repository and replace `kalanos-tracking` with `.` in the commands above (for example `python -m pip install '.[mlflow,smoke]'`).
 
-The adapter requires `kalanos>=0.10.3,<0.11` and is validated against 0.10.3; reports with an unknown schema are rejected. Tracker dependencies are optional. Use an isolated environment compatible with your trainer; freeze resolved versions for production.
+The adapter requires `kalanos>=0.10.3,<=0.11.0`, including report schema 8.4.0 from Kalanos 0.11.0. Unknown schemas are rejected. Tracker dependencies are optional. Use an isolated environment compatible with your trainer; freeze resolved versions for production.
 
 ### 2. Grade once, then reuse the report
 

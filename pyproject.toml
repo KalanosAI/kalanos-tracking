@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalanos-tracking"
-version = "0.2.2"
+version = "0.2.3"
 description = "Attach Kalanos dataset assessments to existing experiment runs"
 requires-python = ">=3.10"
 readme = "README.md"
@@ -25,7 +25,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 # Keep the dependency range aligned with the report schemas supported in report.py.
-dependencies = ["kalanos>=0.10.3,<0.10.5"]
+dependencies = ["kalanos>=0.10.3,<=0.11.0"]
 
 [project.optional-dependencies]
 wandb = ["wandb>=0.19,<1"]

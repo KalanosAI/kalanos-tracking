@@ -36,6 +36,23 @@ Earlier author-run checks on macOS (not re-run here) also covered ordinary schem
 encoding and metadata-tier reports with undefined readiness, `artifact="full"` byte-for-byte
 round trips for W&B, MLflow and Trackio, and a TensorBoard event-reader check of scalars and text.
 
+## Kalanos 0.11.0 and Tracking 0.2.3
+
+Checked on Linux with CPython 3.13, from a clean clone of `bea3bb6` with the 0.2.3 patch applied. `git apply --check` passed and the suite ran **59 tests** with no failures. A small synthetic CSV recording was graded with **Kalanos 0.11.0** (report schema 8.4.0), and each shipped example ran against the real SDK in local/offline mode:
+
+| Library | Version | Result |
+|---|---|---|
+| W&B | 0.31.3 | `examples/wandb_offline.py` logged in offline mode. |
+| MLflow-skinny | 3.18.1 | `examples/mlflow_local.py` and `examples/mlflow_dataset_input.py` logged to a local SQLite store. The dataset-input example returned the `kalanos.*` tags with grader version 0.11.0. |
+| TensorBoardX | 2.6.5 | `examples/tensorboard_local.py` logged scalars and text. |
+| Trackio | 0.47.0 | `examples/trackio_local.py` logged locally. |
+
+All five runs reported `status='logged'` and the same report SHA-256, which equals the SHA-256 of the report file. A second 0.11.0 report, over four numeric episodes with one unknown, kept readiness undefined (`readiness_defined: False`, no `readiness_score`) and reported 4 total, 3 pass and 1 unknown, matching the grader's own summary. With Kalanos 0.10.3 installed, the 59 tests pass and an 8.2.0 report loads. Pairing Tracking 0.2.2 with Kalanos 0.11.0 fails dependency resolution, as expected.
+
+The upper bound `<=0.11.0` is deliberate: 0.11.0 is the newest Grader version tested. Later Grader releases, including post-releases, need their own check before the cap moves.
+
+The patched suite has not yet run in GitHub CI, and the PyPI install of 0.2.3 cannot be checked before publication.
+
 ## Published GitHub verification
 
 At exact commit `58ae61d916dd10d6813ceeabc6e7f85267ca570b`:
@@ -54,3 +71,4 @@ Network behavior of that example was also observed on Linux with Trackio 0.45.1,
 - An actual training job, or any improvement in policy performance.
 - The Microsoft Physical AI Toolchain insertion, which is documented but not executed.
 - Windows and macOS GitHub-hosted runners; patched CI runs after applying this follow-up.
+- For 0.11.0 and 0.2.3: CPython 3.10, vision or LeRobot reports (only numeric CSV reports were graded), and online W&B or hosted MLflow. The five-example smoke ran on CPython 3.13; a separate CPython 3.12 run passed all 59 tests and the offline W&B smoke.
