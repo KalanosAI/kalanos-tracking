@@ -106,6 +106,8 @@ For an already-running experiment, pass its run ID and optionally your configure
 
 To attach the verdict to the dataset record itself, also call `log_dataset_input(assessment, dataset=..., run_id=...)` with an MLflow dataset (for example from `mlflow.data.from_pandas`). It writes compact `kalanos.*` input tags (descriptive score, episode counts, report SHA-256, grader version) through `log_input`, which is experimental in MLflow. An undefined readiness score is recorded as `undefined`, never `0`. Call it **before** your own `mlflow.log_input` for the same dataset: MLflow keeps the first record of an identical input, so the helper returns `error` (or raises with `strict=True`) instead of reporting `logged` when the tags could not be attached. Use a different `slot` for each distinct dataset input; reusing a slot with another dataset or context raises `ValueError`. A different slot does not force MLflow to store the same dataset twice with different contexts. The helper verifies the requested tags and context before returning success, including on retries. A 0.2.0 slot marker is upgraded only if the stored input already matches. See `examples/mlflow_dataset_input.py`.
 
+**Prefer to use plain MLflow?** The [upstream Dataset Tracking example](https://github.com/mlflow/mlflow/blob/d55bc5c22d7acc5ee3a8f6650ff858c720529253/docs/docs/classic-ml/dataset/index.mdx#L246-L278) shows how to attach audit tags to training and validation dataset inputs and read them back through the API. Use `kalanos-tracking` to log a saved Kalanos report without mapping the fields yourself. ([Upstream contribution #28296](https://github.com/mlflow/mlflow/pull/28296))
+
 #### Trackio
 
 ```python
