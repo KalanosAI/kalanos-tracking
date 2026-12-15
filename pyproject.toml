@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kalanos-tracking"
 version = "0.2.3"
-description = "Attach Kalanos dataset assessments to existing experiment runs"
+description = "Log Kalanos robotics dataset audits alongside training metrics in Weights & Biases (W&B), MLflow, Trackio, and TensorBoard."
 requires-python = ">=3.10"
 readme = "README.md"
 license = "Apache-2.0"
