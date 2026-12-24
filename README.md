@@ -28,12 +28,12 @@ flowchart LR
 For an existing local LeRobot v3 export at `./dataset` (Python 3.10+), grade once and inspect the audit summary in a local W&B run:
 
 ```bash
-python -m pip install "kalanos[video]==0.11.0" "kalanos-tracking[wandb]==0.2.4"
+python -m pip install "kalanos[video]==0.11.0" "kalanos-tracking[wandb]==0.2.5"
 kalanos grade ./dataset --profile vision-imitation-v1 --tier full --report audit.json
 python -c 'import wandb; from kalanos_tracking import load_assessment, log_to_wandb; a = load_assessment("audit.json"); run = wandb.init(project="robot-learning", mode="offline"); print(log_to_wandb(a, run=run, slot="train_data", strict=True).status); run.finish()'
 ```
 
-This example logs to a standalone offline W&B run; in your own training script, pass the existing run instead. A nonzero grade exit may still produce an audit; inspect the verdict and coverage before proceeding. Logging cannot override the grade. Tracking 0.2.4 accepts Grader 0.10.3–0.11.0, not 0.11.1. See [W&B](#weights--biases), [MLflow](#mlflow), [Trackio](#trackio) and [TensorBoard](#tensorboard) examples below for the actual tracker helpers.
+This example logs to a standalone offline W&B run; in your own training script, pass the existing run instead. A nonzero grade exit may still produce an audit; inspect the verdict and coverage before proceeding. Logging cannot override the grade. Tracking 0.2.5 accepts Grader 0.10.3–0.11.0, not later Grader versions. See [W&B](#weights--biases), [MLflow](#mlflow), [Trackio](#trackio) and [TensorBoard](#tensorboard) examples below for the actual tracker helpers.
 
 **Video scan vs. camera synchronization:** With the video dependencies and the full vision audit, Grader examines each readable color camera stream within its recorded episode boundaries for eligible checks such as repeated frames during action motion, still scenes, sharpness, exposure and video-frame counts against recorded timestamps. Missing or unassessable evidence remains explicit. These findings are replay cues, not camera-hardware diagnoses or proof of synchronized capture. The cross-camera `camera_sync_skew_ms` metric compares file/recorded timestamp offsets only on eligible one-file-per-episode layouts; it is not applicable to LeRobot v3 shared MP4 segments and does not establish physical capture synchronization. Tracking logs saved audit summary, coverage and provenance, not the video frames or a separate synchronization analysis. See the [Grader 0.11.0 metric definitions](https://github.com/KalanosAI/kalanos/blob/v0.11.0/docs/METRICS.md).
 
