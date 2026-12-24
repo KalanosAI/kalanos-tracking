@@ -4,7 +4,7 @@
 
 A lightweight bridge from a **saved Kalanos assessment** to an existing **Weights & Biases, MLflow, Trackio or TensorBoard run**. For robotics engineers preparing imitation-learning experiments, it answers a question a loss curve cannot: **what did we actually check about the data used for this run?**
 
-[Quickstart](#start-in-three-steps) · [W&B](#weights--biases) · [MLflow](#mlflow) · [Trackio](#trackio) · [TensorBoard](#tensorboard) · [Private setups](#your-data-your-tracking-destination) · [Integration guide](docs/INTEGRATION.md)
+[Quickstart](#start-in-three-steps) · [W&B](#weights--biases) · [MLflow](#mlflow) · [Trackio](#trackio) · [TensorBoard](#tensorboard) · [Private setups](#your-data-your-tracking-destination) · [Integration guide](https://github.com/KalanosAI/kalanos-tracking/blob/main/docs/INTEGRATION.md) · [Kalanos](https://kalanos.ai/) · [Browse public dataset audits](https://hub.kalanos.ai/)
 
 ```mermaid
 flowchart LR
@@ -22,6 +22,20 @@ flowchart LR
 **Separate package. No grader modifications. No MCP. No automatic grading or training.**
 
 > **Alpha release:** `pip install kalanos-tracking`. See [validation](VALIDATION.md) for exactly what was tested.
+
+## LeRobot v3 quickstart: local audit to W&B
+
+For an existing local LeRobot v3 export at `./dataset` (Python 3.10+), grade once and inspect the audit summary in a local W&B run:
+
+```bash
+python -m pip install "kalanos[video]==0.11.0" "kalanos-tracking[wandb]==0.2.4"
+kalanos grade ./dataset --profile vision-imitation-v1 --tier full --report audit.json
+python -c 'import wandb; from kalanos_tracking import load_assessment, log_to_wandb; a = load_assessment("audit.json"); run = wandb.init(project="robot-learning", mode="offline"); print(log_to_wandb(a, run=run, slot="train_data", strict=True).status); run.finish()'
+```
+
+This example logs to a standalone offline W&B run; in your own training script, pass the existing run instead. A nonzero grade exit may still produce an audit; inspect the verdict and coverage before proceeding. Logging cannot override the grade. Tracking 0.2.4 accepts Grader 0.10.3–0.11.0, not 0.11.1. See [W&B](#weights--biases), [MLflow](#mlflow), [Trackio](#trackio) and [TensorBoard](#tensorboard) examples below for the actual tracker helpers.
+
+**Video scan vs. camera synchronization:** With the video dependencies and the full vision audit, Grader examines each readable color camera stream within its recorded episode boundaries for eligible checks such as repeated frames during action motion, still scenes, sharpness, exposure and video-frame counts against recorded timestamps. Missing or unassessable evidence remains explicit. These findings are replay cues, not camera-hardware diagnoses or proof of synchronized capture. The cross-camera `camera_sync_skew_ms` metric compares file/recorded timestamp offsets only on eligible one-file-per-episode layouts; it is not applicable to LeRobot v3 shared MP4 segments and does not establish physical capture synchronization. Tracking logs saved audit summary, coverage and provenance, not the video frames or a separate synchronization analysis. See the [Grader 0.11.0 metric definitions](https://github.com/KalanosAI/kalanos/blob/v0.11.0/docs/METRICS.md).
 
 ## Make experiments easier to understand
 
@@ -193,7 +207,24 @@ Unknown readiness remains explicitly marked in metadata. Coverage uses recorded 
 
 **Microsoft Physical AI Toolchain:** its LeRobot wrapper already initializes MLflow and logs dataset lineage. Add `log_to_mlflow(...)` after run initialization and before launching training. See the [recipe](docs/INTEGRATION.md#microsoft-physical-ai-toolchain). This is a proposed integration point, not a Microsoft-endorsed integration or an upstream patch.
 
-**GitHub Actions:** retain `audit.json` from the grader step, then log it when a training run is available. Preserve the grading step's exit status. Keep access to logs and report artifacts aligned with the dataset's privacy.
+### GitHub Actions CI gate
+
+Once the LeRobot v3 export is present locally on the runner, use the [Kalanos Action v1.0.1](https://github.com/KalanosAI/kalanos-action/tree/v1.0.1) as a workflow step:
+
+```yaml
+- name: Grade local LeRobot v3 dataset
+  id: audit
+  uses: KalanosAI/kalanos-action@v1.0.1
+  with:
+    path: ./dataset
+    version: '0.11.0'
+    extras: video
+    profile: vision-imitation-v1
+    tier: full
+    fail-on: blocked,review,unknown
+```
+
+The example uses a strict gate; choose statuses appropriate for your assessment policy. Preserve the grading step's exit status, and use the local `steps.audit.outputs.report-path` to locate the saved JSON for your training run. The Action does not upload reports automatically. Copy or retain the report explicitly only where dataset privacy permits, and log it to your chosen tracker after its run is initialized.
 
 ## Predictable behavior, explicit limits
 
